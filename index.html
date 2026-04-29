@@ -1,0 +1,293 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+
+  #game { padding: 1rem 0; }
+
+  #map-area {
+    position: relative;
+    width: 100%;
+    height: 420px;
+    border-radius: var(--border-radius-lg);
+    border: 0.5px solid var(--color-border-tertiary);
+    background: #e8f5e2;
+    overflow: hidden;
+  }
+
+  .map-deco { position: absolute; pointer-events: none; }
+
+  .location {
+    position: absolute;
+    width: 72px;
+    text-align: center;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s;
+  }
+  .location:hover { transform: translate(-50%, -50%) scale(1.12); }
+  .location.visited .loc-icon { opacity: 0.55; }
+  .location.active .loc-icon { outline: 2.5px solid #534AB7; outline-offset: 3px; }
+
+  .loc-icon {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    margin: 0 auto 4px;
+    border: 1.5px solid rgba(0,0,0,0.10);
+  }
+  .loc-label {
+    font-size: 11px; font-weight: 500;
+    color: #2C2C2A;
+    background: rgba(255,255,255,0.82);
+    border-radius: 8px; padding: 1px 5px;
+    display: inline-block;
+  }
+
+  .char-token {
+    position: absolute;
+    font-size: 22px;
+    pointer-events: none;
+    transition: left 0.6s ease, top 0.6s ease;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.18));
+    transform: translate(-50%, -50%);
+  }
+
+  #story-box {
+    margin-top: 12px;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 14px 18px;
+    min-height: 90px;
+  }
+  #story-loc {
+    font-size: 12px; color: var(--color-text-secondary);
+    margin-bottom: 4px; font-weight: 500;
+  }
+  #story-text {
+    font-size: 14px; line-height: 1.7;
+    color: var(--color-text-primary);
+  }
+
+  #chars-bar {
+    display: flex; gap: 10px; margin-top: 10px;
+  }
+  .char-card {
+    flex: 1;
+    background: var(--color-background-secondary);
+    border-radius: var(--border-radius-md);
+    padding: 8px 10px;
+    display: flex; align-items: center; gap: 8px;
+    border: 0.5px solid var(--color-border-tertiary);
+  }
+  .char-emoji { font-size: 20px; }
+  .char-info { flex: 1; min-width: 0; }
+  .char-name { font-size: 12px; font-weight: 500; color: var(--color-text-primary); }
+  .char-status { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #hint {
+    text-align: center; font-size: 12px;
+    color: var(--color-text-secondary);
+    margin-top: 8px;
+  }
+</style>
+
+<div id="game">
+  <h2 class="sr-only">하피, 루키, 캐시의 동네 탐험 지도 게임</h2>
+
+  <div id="map-area">
+    <!-- decorative paths (SVG roads) -->
+    <svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;" viewBox="0 0 680 420">
+      <path d="M120 200 Q250 160 340 210 Q430 260 560 200" stroke="#c8dcc4" stroke-width="14" fill="none" stroke-linecap="round"/>
+      <path d="M340 210 Q360 300 340 370" stroke="#c8dcc4" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path d="M120 200 Q100 300 160 370" stroke="#c8dcc4" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M560 200 Q590 300 520 360" stroke="#c8dcc4" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <!-- grass patches -->
+      <ellipse cx="200" cy="330" rx="38" ry="18" fill="#b8d9a2" opacity="0.5"/>
+      <ellipse cx="480" cy="340" rx="28" ry="14" fill="#b8d9a2" opacity="0.5"/>
+      <ellipse cx="350" cy="80" rx="50" ry="22" fill="#b8d9a2" opacity="0.5"/>
+      <ellipse cx="90" cy="100" rx="30" ry="14" fill="#b8d9a2" opacity="0.4"/>
+      <ellipse cx="610" cy="110" rx="30" ry="14" fill="#b8d9a2" opacity="0.4"/>
+    </svg>
+
+    <!-- locations (placed via JS) -->
+    <div class="location" id="loc-0" style="left:18%;top:47%" onclick="visitLocation(0)">
+      <div class="loc-icon" style="background:#fff8e0;">🌲</div>
+      <span class="loc-label">공원</span>
+    </div>
+    <div class="location" id="loc-1" style="left:50%;top:50%" onclick="visitLocation(1)">
+      <div class="loc-icon" style="background:#e8f0ff;">🏠</div>
+      <span class="loc-label">우리 집</span>
+    </div>
+    <div class="location" id="loc-2" style="left:82%;top:47%" onclick="visitLocation(2)">
+      <div class="loc-icon" style="background:#fce8f0;">🐟</div>
+      <span class="loc-label">연못</span>
+    </div>
+    <div class="location" id="loc-3" style="left:23%;top:87%" onclick="visitLocation(3)">
+      <div class="loc-icon" style="background:#e8f5e2;">🥐</div>
+      <span class="loc-label">빵집</span>
+    </div>
+    <div class="location" id="loc-4" style="left:50%;top:87%" onclick="visitLocation(4)">
+      <div class="loc-icon" style="background:#fff3e0;">🌻</div>
+      <span class="loc-label">꽃밭</span>
+    </div>
+    <div class="location" id="loc-5" style="left:77%;top:87%" onclick="visitLocation(5)">
+      <div class="loc-icon" style="background:#ede8ff;">🛒</div>
+      <span class="loc-label">편의점</span>
+    </div>
+    <div class="location" id="loc-6" style="left:50%;top:18%" onclick="visitLocation(6)">
+      <div class="loc-icon" style="background:#e0f7fa;">☁️</div>
+      <span class="loc-label">옥상</span>
+    </div>
+
+    <!-- character tokens -->
+    <div class="char-token" id="tok-hapi" style="left:50%;top:50%">🦎</div>
+    <div class="char-token" id="tok-ruki" style="left:47%;top:50%">🐱</div>
+    <div class="char-token" id="tok-cassie" style="left:53%;top:50%">🐈</div>
+  </div>
+
+  <div id="story-box">
+    <div id="story-loc">📍 집에서 출발!</div>
+    <div id="story-text">하피, 루키, 캐시가 집에 모여 오늘의 모험을 계획하고 있어요. 지도에서 가고 싶은 곳을 눌러보세요!</div>
+  </div>
+
+  <div id="chars-bar">
+    <div class="char-card">
+      <div class="char-emoji">🦎</div>
+      <div class="char-info">
+        <div class="char-name">하피</div>
+        <div class="char-status" id="s-hapi">집에서 대기 중</div>
+      </div>
+    </div>
+    <div class="char-card">
+      <div class="char-emoji">🐱</div>
+      <div class="char-info">
+        <div class="char-name">루키</div>
+        <div class="char-status" id="s-ruki">집에서 대기 중</div>
+      </div>
+    </div>
+    <div class="char-card">
+      <div class="char-emoji">🐈</div>
+      <div class="char-info">
+        <div class="char-name">캐시</div>
+        <div class="char-status" id="s-cassie">집에서 대기 중</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint">지도에서 장소를 눌러 모험을 시작하세요!</div>
+</div>
+
+<script>
+const locations = [
+  {
+    name: "공원 🌲",
+    stories: [
+      "하피가 풀잎 위에서 일광욕을 즐기는 동안, 루키는 나뭇가지를 살금살금 오르고, 캐시는 지나가는 나비를 신중하게 관찰했어요.",
+      "공원 벤치 아래에서 도토리를 발견했어요! 루키가 앞발로 굴리고, 캐시가 옆에서 응원하고, 하피는 그 옆에서 졸고 있어요."
+    ],
+    status: ["공원 일광욕 중", "나무 탐험 중", "나비 관찰 중"]
+  },
+  {
+    name: "우리 집 🏠",
+    stories: [
+      "집으로 돌아온 셋은 쿠션 위에 옹기종기 모여 앉았어요. 하피는 수조 유리에 코를 댑니다. 루키와 캐시는 그 옆을 지킵니다.",
+      "오늘의 모험 이야기를 나누는 중이에요. 하피는 조용히 듣고, 루키는 신나게 몸짓을 섞어가며 설명합니다."
+    ],
+    status: ["집에서 쉬는 중", "집에서 쉬는 중", "집에서 쉬는 중"]
+  },
+  {
+    name: "연못 🐟",
+    stories: [
+      "연못 옆에 도착했어요! 하피는 수면을 뚫어지게 바라보고, 루키는 물에 발이 닿을까봐 조심조심, 캐시는 뒤에서 상황을 살핍니다.",
+      "연못 속 작은 물고기들이 셋을 신기하게 쳐다봐요. 하피가 살짝 인사했더니 물고기들이 퐁당 도망갔어요."
+    ],
+    status: ["물고기 감상 중", "물 조심조심", "뒤에서 관찰 중"]
+  },
+  {
+    name: "빵집 🥐",
+    stories: [
+      "빵집 앞에서 고소한 냄새가 솔솔~ 루키와 캐시는 유리창 너머를 탐내고, 하피는 바닥의 빵 부스러기를 발견했어요.",
+      "주인 아저씨가 세 친구를 보고 웃으며 작은 빵 조각을 내어줬어요. 루키가 냉큼 받아먹고, 캐시도 조용히 한 입."
+    ],
+    status: ["빵 부스러기 탐색", "유리창에 코 납작", "냄새 맡는 중"]
+  },
+  {
+    name: "꽃밭 🌻",
+    stories: [
+      "꽃밭에 들어서자 캐시가 가장 먼저 뛰어들었어요. 꽃잎을 톡톡 건드리고, 루키는 꽃 사이를 누비고, 하피는 따뜻한 땅 위에 가만히 앉아요.",
+      "노란 민들레 위에 나비 한 마리가 앉았어요. 셋이 숨을 죽이고 지켜보다가, 캐시가 참지 못하고 달려드는 바람에 나비가 훨훨 날아갔어요."
+    ],
+    status: ["꽃잎 건드리는 중", "꽃밭 탐험 중", "나비 추적 실패"]
+  },
+  {
+    name: "편의점 🛒",
+    stories: [
+      "편의점 유리문 앞에서 시원한 바람이 나와요. 루키는 자동문이 열릴 때마다 깜짝 놀라고, 캐시는 냉정하게 분석합니다. 하피는 그늘에서 쉬는 중.",
+      "주인 언니가 캐시를 쓰다듬어줬어요. 루키는 살짝 질투났지만 모른 척합니다. 하피는 처음으로 편의점 냉장고 유리에 비친 자신을 발견했어요."
+    ],
+    status: ["그늘에서 휴식", "자동문에 깜짝", "차갑게 분석 중"]
+  },
+  {
+    name: "옥상 ☁️",
+    stories: [
+      "옥상에 올라오니 동네가 한눈에 보여요! 하피는 바람을 맞으며 눈을 가늘게 뜨고, 루키는 난간을 따라 조심스럽게 걷고, 캐시는 하늘의 구름을 세어요.",
+      "해가 지기 시작했어요. 주황빛 하늘 아래 셋이 나란히 앉아 오늘 하루를 돌아봐요. 별이 하나 둘 떠오르고, 하피가 작게 꿈을 꾸는 소리를 냈어요."
+    ],
+    status: ["바람 맞는 중", "난간 걷기 도전", "구름 세는 중"]
+  }
+];
+
+const positions = [
+  {left:"18%", top:"47%"},
+  {left:"50%", top:"50%"},
+  {left:"82%", top:"47%"},
+  {left:"23%", top:"87%"},
+  {left:"50%", top:"87%"},
+  {left:"77%", top:"87%"},
+  {left:"50%", top:"18%"}
+];
+
+let visitCount = {};
+let currentLoc = 1;
+
+function visitLocation(idx) {
+  const loc = locations[idx];
+  visitCount[idx] = (visitCount[idx] || 0) + 1;
+  const storyIdx = (visitCount[idx] - 1) % loc.stories.length;
+
+  document.getElementById('story-loc').textContent = "📍 " + loc.name;
+  document.getElementById('story-text').textContent = loc.stories[storyIdx];
+
+  document.getElementById('s-hapi').textContent = loc.status[0];
+  document.getElementById('s-ruki').textContent = loc.status[1];
+  document.getElementById('s-cassie').textContent = loc.status[2];
+
+  const pos = positions[idx];
+
+  const offsets = [
+    {dl: "-3%", dt: "-3%"},
+    {dl: "0%", dt: "0%"},
+    {dl: "3%", dt: "-3%"}
+  ];
+  const tokens = ['tok-hapi','tok-ruki','tok-cassie'];
+  tokens.forEach((id, i) => {
+    const tok = document.getElementById(id);
+    const lPct = parseFloat(pos.left) + parseFloat(offsets[i].dl);
+    const tPct = parseFloat(pos.top) + parseFloat(offsets[i].dt);
+    tok.style.left = lPct + '%';
+    tok.style.top = tPct + '%';
+  });
+
+  document.querySelectorAll('.location').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+    if (visitCount[i]) el.classList.add('visited');
+  });
+
+  currentLoc = idx;
+}
+
+visitLocation(1);
+</script>
